@@ -1,4 +1,4 @@
-// Copyright 2021-2026 Nikita Fediuchin. All rights reserved.
+// Copyright 2021-2027 Nikita Fediuchin. All rights reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -18,6 +18,7 @@
 #include "mpio/directory.h"
 #include "mpmt/sync.h"
 #include "mpmt/thread.h"
+#include "mpmt/atomic.h"
 
 #include <time.h>
 #include <math.h>
@@ -44,6 +45,7 @@ struct Logger_T
 	double rotationTime;
 	LogLevel level;
 	bool logToStdout;
+	atomic_int8 isRotating;
 };
 
 //**********************************************************************************************************************
@@ -53,7 +55,7 @@ inline static char* createLogFilePath(const char* directoryPath, bool useRotatio
 
 	const char* fileName;
 	int fileNameLength;
-	char nameBuffer[32];
+	char nameBuffer[48];
 
 	if (useRotation)
 	{
@@ -69,11 +71,10 @@ inline static char* createLogFilePath(const char* directoryPath, bool useRotatio
 		#error Unknown operating system
 		#endif
 
-		fileNameLength = snprintf(nameBuffer, 32,
+		fileNameLength = snprintf(nameBuffer, 48,
 			"log_%d-%02d-%02d_%02d-%02d-%02d.txt",
-			timeInfo.tm_year + 1900, timeInfo.tm_mon + 1,
-			timeInfo.tm_mday, timeInfo.tm_hour,
-			timeInfo.tm_min, timeInfo.tm_sec);
+			timeInfo.tm_year + 1900, timeInfo.tm_mon + 1, timeInfo.tm_mday, 
+			timeInfo.tm_hour, timeInfo.tm_min, timeInfo.tm_sec);
 		if (fileNameLength <= 0) return NULL;
 		fileName = nameBuffer;
 	}
@@ -100,31 +101,25 @@ inline static void compressLogFile(Logger logger, const char* filePath)
 	assert(filePath);
 
 	size_t filePathLength = strlen(filePath);
-	size_t bufferSize = filePathLength * 2 + 32;
-	char* buffer = malloc(bufferSize * sizeof(char));
-
-	if (!buffer)
+	char* archive = malloc((filePathLength + 8) * sizeof(char));
+	if (!archive)
 	{
-		logMessage(logger, ERROR_LOG_LEVEL, "Failed to allocate a log file zip string.");
+		if (logger->logFile)
+			logMessage(logger, ERROR_LOG_LEVEL, "Failed to allocate a log file archive string.");
 		return;
 	}
 
-	int count = snprintf(buffer, bufferSize, "tar -czf %.*s.tar.gz %.*s",
-		(int)filePathLength, filePath, (int)filePathLength, filePath);
+	memcpy(archive, filePath, filePathLength);
+	memcpy(archive + filePathLength, ".tar.gz", 7);
+	archive[filePathLength + 7] = '\0';
 
-	if (count <= 0)
-	{
-		logMessage(logger, ERROR_LOG_LEVEL, "Failed to write log file zip string.");
-		free(buffer);
-		return;
-	}
-
-	int result = system(buffer);
-	free(buffer);
+	int result = executeFile("tar", "-czf", archive, filePath, NULL);
+	free(archive);
 
 	if (result != 0)
 	{
-		logMessage(logger, ERROR_LOG_LEVEL, "Failed to zip log file.");
+		if (logger->logFile)
+			logMessage(logger, ERROR_LOG_LEVEL, "Failed to archive log file.");
 		return;
 	}
 
@@ -142,7 +137,7 @@ static void onRotationUpdate(void* argument)
 	const char* directoryPath = logger->directoryPath;
 	double timeDelay = getCurrentClock() + logger->rotationTime;
 
-	while (logger->rotationTime > 0.0)
+	while (atomicLoad8(&logger->isRotating))
 	{
 		double currentTime = getCurrentClock();
 
@@ -155,16 +150,18 @@ static void onRotationUpdate(void* argument)
 			{
 				unlockMutex(mutex);
 				logMessage(logger, ERROR_LOG_LEVEL, "Failed to allocate a new log file path string.");
-				return;
+				timeDelay = currentTime + logger->rotationTime;
+				continue;
 			}
 
-			FILE* newLogFile = openFile(newFilePath, "a");
+			FILE* newLogFile = openFile(newFilePath, "wx");
 			if (!newLogFile)
 			{
 				unlockMutex(mutex);
 				logMessage(logger, ERROR_LOG_LEVEL, "Failed to open a new log file.");
+				timeDelay = currentTime + logger->rotationTime;
 				free(newFilePath);
-				return;
+				continue;
 			}
 
 			char* oldFilePath = logger->filePath;
@@ -264,6 +261,8 @@ LogyResult createLogger(const char* _directoryPath, LogLevel level, bool logToSt
 
 	if (rotationTime > 0.0)
 	{
+		loggerInstance->isRotating = 1;
+	
 		Thread rotationThread = createThread(onRotationUpdate, loggerInstance);
 		if (!rotationThread)
 		{
@@ -287,12 +286,13 @@ void destroyLogger(Logger logger)
 	Thread rotationThread = logger->rotationThread;
 	if (rotationThread)
 	{
-		logger->rotationTime = 0.0;
+		atomicStore8(&logger->isRotating, 0);
 		joinThread(rotationThread);
 		destroyThread(rotationThread);
 	}
 
-	if (logger->logFile) closeFile(logger->logFile);
+	if (logger->logFile)
+		closeFile(logger->logFile);
 
 	destroyMutex(logger->mutex);
 	free(logger->filePath);
@@ -319,6 +319,11 @@ double getLoggerRotationTime(Logger logger)
 {
 	assert(logger);
 	return logger->rotationTime;
+}
+bool isLoggerRotating(Logger logger)
+{
+	assert(logger);
+	return atomicLoad8(&logger->isRotating);
 }
 
 LogLevel getLoggerLevel(Logger logger)
@@ -374,20 +379,27 @@ void logMessageVA(Logger logger, LogLevel level, const char* fmt, va_list args)
 		return;
 	}
 
-	time_t rawTime;
-	struct tm timeInfo;
-	time(&rawTime);
+	struct tm timeInfo = { 0 };
 
 	#if __linux__ || __APPLE__
-	if (!gmtime_r(&rawTime, &timeInfo)) abort();
+	struct timespec now;
+	if (clock_gettime(CLOCK_REALTIME, &now) != 0 || !gmtime_r(&now.tv_sec, &timeInfo))
+	{
+		unlockMutex(mutex);
+		return;
+	}
+	int milliseconds = (int)(now.tv_nsec / 1000000L);
 	#elif _WIN32
-	if (gmtime_s(&timeInfo, &rawTime) != 0) abort();
-	#else
-	#error Unknown operating system
+	SYSTEMTIME now;
+	GetSystemTime(&now);
+	timeInfo.tm_year = now.wYear - 1900;
+	timeInfo.tm_mon = now.wMonth - 1;
+	timeInfo.tm_mday = now.wDay;
+	timeInfo.tm_hour = now.wHour;
+	timeInfo.tm_min = now.wMinute;
+	timeInfo.tm_sec = now.wSecond;
+	int milliseconds = now.wMilliseconds;
 	#endif
-
-	double clock = getCurrentClock();
-	int milliseconds = (int)((clock - floor(clock)) * 1000.0);
 
 	char threadName[16];
 	getThreadName(threadName, 16);
@@ -409,7 +421,7 @@ void logMessageVA(Logger logger, LogLevel level, const char* fmt, va_list args)
 		}
 		#endif
 
-		printf("[" ANSI_NAME_COLOR "%d-%02d-%02d %02d:%02d:%02d.%03d"
+		int result = printf("[" ANSI_NAME_COLOR "%d-%02d-%02d %02d:%02d:%02d.%03d"
 			ANSI_RESET_COLOR "] [" ANSI_NAME_COLOR "%s"
 			ANSI_RESET_COLOR "] [%s%s" ANSI_RESET_COLOR "]: ",
 			timeInfo.tm_year + 1900, timeInfo.tm_mon + 1,
@@ -417,24 +429,39 @@ void logMessageVA(Logger logger, LogLevel level, const char* fmt, va_list args)
 			timeInfo.tm_min, timeInfo.tm_sec, milliseconds,
 			threadName, color, logLevelToString(level));
 
-		va_list stdArgs;
-		va_copy(stdArgs, args);
-		vfprintf(stdout, fmt, stdArgs);
-		va_end(stdArgs);
+		if (result > 0)
+		{
+			va_list stdArgs;
+			va_copy(stdArgs, args);
+			vfprintf(stdout, fmt, stdArgs);
+			va_end(stdArgs);
 
-		fputc('\n', stdout);
-		fflush(stdout);
+			fputc('\n', stdout);
+			fflush(stdout);
+		}
 	}
 
 	FILE* logFile = logger->logFile;
 
-	fprintf(logFile, "[%d-%02d-%02d %02d:%02d:%02d.%03d] [%s] [%s]: ",
+	int result = fprintf(logFile, "[%d-%02d-%02d %02d:%02d:%02d.%03d] [%s] [%s]: ",
 		timeInfo.tm_year + 1900, timeInfo.tm_mon + 1,
 		timeInfo.tm_mday, timeInfo.tm_hour,
 		timeInfo.tm_min, timeInfo.tm_sec, milliseconds,
 		threadName, logLevelToString(level));
 
-	vfprintf(logFile, fmt, args);
+	if (result <= 0)
+	{
+		unlockMutex(mutex);
+		return;
+	}
+
+	result = vfprintf(logFile, fmt, args);
+	if (result <= 0)
+	{
+		unlockMutex(mutex);
+		return;
+	}
+
 	fputc('\n', logFile);
 	fflush(logFile);
 	unlockMutex(mutex);

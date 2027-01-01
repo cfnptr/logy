@@ -1,4 +1,4 @@
-// Copyright 2021-2026 Nikita Fediuchin. All rights reserved.
+// Copyright 2021-2027 Nikita Fediuchin. All rights reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -51,6 +51,7 @@ public:
 	Logger& operator=(Logger&) = delete;
 	Logger& operator=(Logger&& r) noexcept
 	{
+		destroyLogger(instance);
 		instance = std::exchange(r.instance, nullptr);
 		return *this;
 	}
@@ -81,7 +82,7 @@ public:
 	 * @brief Destroys logger stream.
 	 * @details See the @ref destroyLogger().
 	 */
-	~Logger() { destroyLogger(instance); }
+	~Logger() { destroyLogger(instance); instance = nullptr; }
 
 	/**
 	 * @brief Opens a new logger stream.
@@ -98,7 +99,12 @@ public:
 	void open(const filesystem::path& directoryPath, LogLevel level = ALL_LOG_LEVEL,
 		bool logToStdout = true, double rotationTime = 0.0, bool isAppDataDirectory = true)
 	{
-		destroyLogger(instance);
+		if (instance)
+		{
+			destroyLogger(instance);
+			instance = nullptr;
+		}
+
 		auto string = directoryPath.generic_string();
 		auto result = createLogger(string.c_str(), level,
 			logToStdout, rotationTime, isAppDataDirectory, &instance);

@@ -29,7 +29,7 @@ void loggerExampleCPP()
 void loggerExampleC()
 {
     Logger logger;
-    LogyResult logyResult = createLogger("logs", INFO_LOG_LEVEL, true, 0.0, &logger);
+    LogyResult logyResult = createLogger("logs", INFO_LOG_LEVEL, true, 0.0, false, &logger);
     if (logyResult != SUCCESS_LOGY_RESULT) abort();
 
     int someValue = 123;

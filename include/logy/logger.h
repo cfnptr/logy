@@ -1,4 +1,4 @@
-// Copyright 2021-2026 Nikita Fediuchin. All rights reserved.
+// Copyright 2021-2027 Nikita Fediuchin. All rights reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -97,6 +97,11 @@ const char* getLoggerFilePath(Logger logger);
  * @param logger logger instance
  */
 double getLoggerRotationTime(Logger logger);
+/**
+ * @brief Returns true if log rotation thread is running. (MT-Safe)
+ * @param logger logger instance
+ */
+bool isLoggerRotating(Logger logger);
 
 /**
  * @brief Returns current logger logging level. (MT-Safe)

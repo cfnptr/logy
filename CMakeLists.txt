@@ -1,4 +1,4 @@
-# Copyright 2021-2026 Nikita Fediuchin. All rights reserved.
+# Copyright 2021-2027 Nikita Fediuchin. All rights reserved.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -53,8 +53,8 @@ target_include_directories(logy-static PUBLIC ${LOGY_INCLUDE_DIRS})
 
 if (LOGY_BUILD_SHARED)
 	add_library(logy-shared SHARED ${LOGY_SOURCES})
-	set_target_properties(logy-shared PROPERTIES
-		OUTPUT_NAME "logy" WINDOWS_EXPORT_ALL_SYMBOLS ON)
+	set_target_properties(logy-shared PROPERTIES OUTPUT_NAME "logy" 
+		WINDOWS_EXPORT_ALL_SYMBOLS ON POSITION_INDEPENDENT_CODE ON)
 	target_link_libraries(logy-shared PUBLIC ${LOGY_LINK_LIBS})
 	target_include_directories(logy-shared PUBLIC ${LOGY_INCLUDE_DIRS})
 endif ()
