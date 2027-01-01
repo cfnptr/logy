@@ -14,13 +14,13 @@
 
 cmake_minimum_required(VERSION 3.16)
 
-if (CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
 	message(FATAL_ERROR "Prevented in-tree build")
-endif ()
+endif()
 
-if (TARGET logy-static)
+if(TARGET logy-static)
 	return()
-endif ()
+endif()
 
 project(logy VERSION 1.2.3 LANGUAGES C
 	DESCRIPTION "Yet another logging library"
@@ -30,6 +30,7 @@ set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED TRUE)
 
 option(LOGY_BUILD_SHARED "Build Logy shared library" ON)
+option(LOGY_BUILD_TESTS "Build Logy library tests" ON)
 
 if(LOGY_BUILD_SHARED) # Note: fix for MPIO shared lib.
 	set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -55,10 +56,18 @@ add_library(logy-static STATIC ${LOGY_SOURCES})
 target_link_libraries(logy-static PUBLIC ${LOGY_LINK_LIBS})
 target_include_directories(logy-static PUBLIC ${LOGY_INCLUDE_DIRS})
 
-if (LOGY_BUILD_SHARED)
+if(LOGY_BUILD_SHARED)
 	add_library(logy-shared SHARED ${LOGY_SOURCES})
 	set_target_properties(logy-shared PROPERTIES
 		OUTPUT_NAME "logy" WINDOWS_EXPORT_ALL_SYMBOLS ON)
 	target_link_libraries(logy-shared PUBLIC ${LOGY_LINK_LIBS})
 	target_include_directories(logy-shared PUBLIC ${LOGY_INCLUDE_DIRS})
 endif ()
+
+if(LOGY_BUILD_TESTS)
+	enable_testing()
+
+	add_executable(TestLogger tests/test_logger.c)
+	target_link_libraries(TestLogger PUBLIC logy-static)
+	add_test(NAME TestLogger COMMAND TestLogger)
+endif()

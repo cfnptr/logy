@@ -449,14 +449,14 @@ void logMessageVA(Logger logger, LogLevel level, const char* fmt, va_list args)
 		timeInfo.tm_min, timeInfo.tm_sec, milliseconds,
 		threadName, logLevelToString(level));
 
-	if (result <= 0)
+	if (result < 0)
 	{
 		unlockMutex(mutex);
 		return;
 	}
 
 	result = vfprintf(logFile, fmt, args);
-	if (result <= 0)
+	if (result < 0)
 	{
 		unlockMutex(mutex);
 		return;

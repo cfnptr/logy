@@ -53,6 +53,7 @@ Use building [instructions](BUILDING.md) to install all required tools and libra
 | Name              | Description               | Default value |
 |-------------------|---------------------------|---------------|
 | LOGY_BUILD_SHARED | Build Logy shared library | `ON`          |
+| LOGY_BUILD_TESTS  | Build Logy library tests  | `ON`          |
 
 ### CMake targets
 
