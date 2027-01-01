@@ -31,6 +31,10 @@ set(CMAKE_C_STANDARD_REQUIRED TRUE)
 
 option(LOGY_BUILD_SHARED "Build Logy shared library" ON)
 
+if(LOGY_BUILD_SHARED) # Note: fix for MPIO shared lib.
+	set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
+
 set(MPIO_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 set(MPIO_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory(libraries/mpio)
@@ -53,8 +57,8 @@ target_include_directories(logy-static PUBLIC ${LOGY_INCLUDE_DIRS})
 
 if (LOGY_BUILD_SHARED)
 	add_library(logy-shared SHARED ${LOGY_SOURCES})
-	set_target_properties(logy-shared PROPERTIES OUTPUT_NAME "logy" 
-		WINDOWS_EXPORT_ALL_SYMBOLS ON POSITION_INDEPENDENT_CODE ON)
+	set_target_properties(logy-shared PROPERTIES
+		OUTPUT_NAME "logy" WINDOWS_EXPORT_ALL_SYMBOLS)
 	target_link_libraries(logy-shared PUBLIC ${LOGY_LINK_LIBS})
 	target_include_directories(logy-shared PUBLIC ${LOGY_INCLUDE_DIRS})
 endif ()
