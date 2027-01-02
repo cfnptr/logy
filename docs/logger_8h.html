@@ -37,7 +37,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">Logy<span id="projectnumber">&#160;v1.3.0</span>
+   <div id="projectname">Logy<span id="projectnumber">&#160;v1.4.0</span>
    </div>
    <div id="projectbrief">Yet another logging library</div>
   </td>
@@ -158,8 +158,6 @@ Functions</h2></td></tr>
 <tr class="memdesc:a4f20ad7e3271049f2917c68f4d00e3db"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroys logger instance.  <br /></td></tr>
 <tr class="memitem:aab4cc7a8e0413aef149f91eb434debb3" id="r_aab4cc7a8e0413aef149f91eb434debb3"><td class="memItemLeft">const char *&#160;</td><td class="memItemRight"><a class="el" href="#aab4cc7a8e0413aef149f91eb434debb3">getLoggerDirectoryPath</a> (<a class="el" href="#a4be197bc08ec96c8d99e361a16ff727f">Logger</a> logger)</td></tr>
 <tr class="memdesc:aab4cc7a8e0413aef149f91eb434debb3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns logger directory path string. (MT-Safe).  <br /></td></tr>
-<tr class="memitem:ae0e6305e318d69bffa628cb82aa6d476" id="r_ae0e6305e318d69bffa628cb82aa6d476"><td class="memItemLeft">const char *&#160;</td><td class="memItemRight"><a class="el" href="#ae0e6305e318d69bffa628cb82aa6d476">getLoggerFilePath</a> (<a class="el" href="#a4be197bc08ec96c8d99e361a16ff727f">Logger</a> logger)</td></tr>
-<tr class="memdesc:ae0e6305e318d69bffa628cb82aa6d476"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns logger file path string. (MT-Safe).  <br /></td></tr>
 <tr class="memitem:a9f0d43015353fd74e14d7f9b83fe7515" id="r_a9f0d43015353fd74e14d7f9b83fe7515"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#a9f0d43015353fd74e14d7f9b83fe7515">getLoggerRotationTime</a> (<a class="el" href="#a4be197bc08ec96c8d99e361a16ff727f">Logger</a> logger)</td></tr>
 <tr class="memdesc:a9f0d43015353fd74e14d7f9b83fe7515"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns current logger rotation delay time in seconds. (MT-Safe).  <br /></td></tr>
 <tr class="memitem:aba90462b72b6c4e5849e5b73cd31b350" id="r_aba90462b72b6c4e5849e5b73cd31b350"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#aba90462b72b6c4e5849e5b73cd31b350">isLoggerRotating</a> (<a class="el" href="#a4be197bc08ec96c8d99e361a16ff727f">Logger</a> logger)</td></tr>
@@ -288,31 +286,6 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Returns logger directory path string. (MT-Safe). </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">logger</td><td>logger instance </td></tr>
-  </table>
-  </dd>
-</dl>
-
-</div>
-</div>
-<a id="ae0e6305e318d69bffa628cb82aa6d476" name="ae0e6305e318d69bffa628cb82aa6d476"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ae0e6305e318d69bffa628cb82aa6d476">&#9670;&#160;</a></span>getLoggerFilePath()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">const char * getLoggerFilePath </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="#a4be197bc08ec96c8d99e361a16ff727f">Logger</a></td>          <td class="paramname"><span class="paramname"><em>logger</em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Returns logger file path string. (MT-Safe). </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">logger</td><td>logger instance </td></tr>

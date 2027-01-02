@@ -7,12 +7,11 @@ var classlogy_1_1Logger =
     [ "close", "classlogy_1_1Logger.html#a2ead8fad3dd09d3a8b03e6c948f14e46", null ],
     [ "isOpen", "classlogy_1_1Logger.html#a96abf7edb0d2aadf1f49db0c873861bb", null ],
     [ "getDirectoryPath", "classlogy_1_1Logger.html#ac3ae22d51f97ce43c88b77ac5344bed6", null ],
-    [ "getFilePath", "classlogy_1_1Logger.html#ab85185f4fcb1ee8da420c7fc6961d6f2", null ],
     [ "getRotationTime", "classlogy_1_1Logger.html#a8d41d5aac0778b3a485e81fad0c16a74", null ],
     [ "getLevel", "classlogy_1_1Logger.html#ab12d09dda09b0534d0ab6dc9d778deac", null ],
     [ "setLevel", "classlogy_1_1Logger.html#ab56369128567be616c2cb9bcb7fe6543", null ],
     [ "getLogToStdout", "classlogy_1_1Logger.html#a0afc93d6272b31e369dfcd6097572b44", null ],
     [ "setLogToStdout", "classlogy_1_1Logger.html#a60c5e8e40f2b50f0fd278e877bbccfec", null ],
-    [ "log", "classlogy_1_1Logger.html#a2918c92cfd13372ffd764cb83c7f250e", null ],
+    [ "logVA", "classlogy_1_1Logger.html#afdaa9acf5c3d5253f895c74e6bb21a6a", null ],
     [ "log", "classlogy_1_1Logger.html#a8ca37f18e34496c1123d537bcd8ed04d", null ]
 ];

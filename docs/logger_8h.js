@@ -6,7 +6,6 @@ var logger_8h =
     [ "createLogger", "logger_8h.html#abf0d4afba9b3a8e1d9c5d7df0528a0bf", null ],
     [ "destroyLogger", "logger_8h.html#a4f20ad7e3271049f2917c68f4d00e3db", null ],
     [ "getLoggerDirectoryPath", "logger_8h.html#aab4cc7a8e0413aef149f91eb434debb3", null ],
-    [ "getLoggerFilePath", "logger_8h.html#ae0e6305e318d69bffa628cb82aa6d476", null ],
     [ "getLoggerRotationTime", "logger_8h.html#a9f0d43015353fd74e14d7f9b83fe7515", null ],
     [ "isLoggerRotating", "logger_8h.html#aba90462b72b6c4e5849e5b73cd31b350", null ],
     [ "getLoggerLevel", "logger_8h.html#a85d8b4564a58ad0d6b61c70449021020", null ],
