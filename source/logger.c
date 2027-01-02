@@ -306,15 +306,6 @@ const char* getLoggerDirectoryPath(Logger logger)
 	assert(logger);
 	return logger->directoryPath;
 }
-const char* getLoggerFilePath(Logger logger)
-{
-	assert(logger);
-	Mutex mutex = logger->mutex;
-	lockMutex(mutex);
-	const char* filePath = logger->filePath;
-	unlockMutex(mutex);
-	return filePath;
-}
 double getLoggerRotationTime(Logger logger)
 {
 	assert(logger);
@@ -401,7 +392,7 @@ void logMessageVA(Logger logger, LogLevel level, const char* fmt, va_list args)
 	int milliseconds = now.wMilliseconds;
 	#endif
 
-	char threadName[16];
+	char threadName[16] = {};
 	getThreadName(threadName, 16);
 
 	if (logger->logToStdout)

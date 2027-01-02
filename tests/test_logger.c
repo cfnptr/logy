@@ -24,8 +24,10 @@
 
 #if _WIN32
 #include <direct.h>
+#include <io.h>
 #include <process.h>
 #else
+#include <glob.h>
 #include <unistd.h>
 #endif
 
@@ -50,10 +52,9 @@ inline static bool testLoggerSettings(void)
 		return false;
 
 	bool result = true;
-	if (strcmp(getLoggerDirectoryPath(logger), testDirectory) != 0 ||
-		strcmp(getLoggerFilePath(logger), testFilePath) != 0)
+	if (strcmp(getLoggerDirectoryPath(logger), testDirectory) != 0)
 	{
-		printf("Invalid logger directory or file path.\n");
+		printf("Invalid logger directory path.\n");
 		result = false;
 	}
 	if (isLoggerRotating(logger) || getLoggerRotationTime(logger) != 0.0)
@@ -75,6 +76,11 @@ inline static bool testLoggerSettings(void)
 		result = false;
 	}
 	destroyLogger(logger);
+	if (remove(testFilePath) != 0)
+	{
+		printf("Failed to remove expected log file '%s'.\n", testFilePath);
+		result = false;
+	}
 	return result;
 }
 
@@ -245,24 +251,55 @@ inline static bool testConcurrentLogging(void)
 	return result;
 }
 
+static bool findRotatingLog(char* filePath, size_t size)
+{
+	char pattern[96];
+	snprintf(pattern, sizeof(pattern), "%s/log_*.txt", testDirectory);
+	int length = -1;
+
+	#if _WIN32
+	struct _finddata_t entry;
+	intptr_t search = _findfirst(pattern, &entry);
+	if (search == -1)
+		return false;
+	length = snprintf(filePath, size, "%s/%s", testDirectory, entry.name);
+	bool multiple = _findnext(search, &entry) == 0;
+	_findclose(search);
+	if (multiple)
+		return false;
+	#else
+	glob_t matches = { 0 };
+	if (glob(pattern, 0, NULL, &matches) == 0 && matches.gl_pathc == 1)
+		length = snprintf(filePath, size, "%s", matches.gl_pathv[0]);
+	globfree(&matches);
+	#endif
+
+	return length > 0 && (size_t)length < size;
+}
+
 inline static bool testLogRotation(void)
 {
-	// Exercise shutdown without waiting for a timer or racing a file path change.
+	// Exercise shutdown without waiting for a timed rotation.
 	Logger logger = createTestLogger(3600.0);
 	if (!logger)
 		return false;
 
-	char filePath[128], archivePath[136];
-	snprintf(filePath, sizeof(filePath), "%s", getLoggerFilePath(logger));
-	snprintf(archivePath, sizeof(archivePath), "%s.tar.gz", filePath);
-	bool result = isLoggerRotating(logger) && getLoggerRotationTime(logger) == 3600.0 &&
-		strcmp(filePath, testFilePath) != 0;
+	bool result = isLoggerRotating(logger) && getLoggerRotationTime(logger) == 3600.0;
 	if (!result)
-		printf("Invalid rotating logger settings or file path.\n");
+		printf("Invalid rotating logger settings.\n");
 
 	logMessage(logger, INFO_LOG_LEVEL, "Before shutdown");
+	char filePath[128];
+	bool found = findRotatingLog(filePath, sizeof(filePath));
 	destroyLogger(logger);
+	if (!found)
+	{
+		printf("Expected exactly one rotating log file in '%s'.\n", testDirectory);
+		return false;
+	}
 
+	char archivePath[sizeof(filePath) + sizeof(".tar.gz") - 1];
+	snprintf(archivePath, sizeof(archivePath), "%s.tar.gz", filePath);
 	FILE* archive = openFile(archivePath, "rb");
 	if (archive)
 	{

@@ -51,6 +51,7 @@ public:
 	Logger& operator=(Logger&) = delete;
 	Logger& operator=(Logger&& r) noexcept
 	{
+		if (this == &r) return *this;
 		destroyLogger(instance);
 		instance = std::exchange(r.instance, nullptr);
 		return *this;
@@ -99,11 +100,8 @@ public:
 	void open(const filesystem::path& directoryPath, LogLevel level = ALL_LOG_LEVEL,
 		bool logToStdout = true, double rotationTime = 0.0, bool isAppDataDirectory = true)
 	{
-		if (instance)
-		{
-			destroyLogger(instance);
-			instance = nullptr;
-		}
+		destroyLogger(instance);
+		instance = nullptr;
 
 		auto string = directoryPath.generic_string();
 		auto result = createLogger(string.c_str(), level,
@@ -135,15 +133,6 @@ public:
 	string_view getDirectoryPath() const noexcept
 	{
 		return getLoggerDirectoryPath(instance);
-	}
-
-	/**
-	 * @brief Returns logger file path string. (MT-Safe)
-	 * @details See the @ref getLoggerFilePath().
-	 */
-	string_view getFilePath() const noexcept
-	{
-		return getLoggerFilePath(instance);
 	}
 
 	/**
@@ -201,7 +190,7 @@ public:
 	 * @param[in] fmt formatted message string
 	 * @param args message arguments
 	 */
-	void log(LogLevel level, const char* fmt, va_list args) noexcept
+	void logVA(LogLevel level, const char* fmt, va_list args) noexcept
 	{
 		va_list stdArgs;
 		va_copy(stdArgs, args);

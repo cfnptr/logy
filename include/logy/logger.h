@@ -82,12 +82,6 @@ void destroyLogger(Logger logger);
 const char* getLoggerDirectoryPath(Logger logger);
 
 /**
- * @brief Returns logger file path string. (MT-Safe)
- * @param logger logger instance
- */
-const char* getLoggerFilePath(Logger logger);
-
-/**
  * @brief Returns current logger rotation delay time in seconds. (MT-Safe)
  * 
  * @details
